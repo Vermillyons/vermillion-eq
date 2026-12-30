@@ -1,0 +1,61 @@
+name: Build for Mac
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Machine details
+        run: sw_vers; uname -m; xcodebuild -version; cmake --version | head -1
+      - name: Build
+        run: |
+          cmake -B build -DCMAKE_BUILD_TYPE=Release -DVE_TESTS=ON
+          cmake --build build --config Release --parallel 4
+      - name: Both chip types included
+        run: |
+          A="build/VermillionEQ_artefacts/Release"
+          for f in "$A/AU/Vermillion EQ.component" "$A/VST3/Vermillion EQ.vst3" "$A/Standalone/Vermillion EQ.app"; do
+            lipo "$f/Contents/MacOS/Vermillion EQ" -verify_arch arm64 x86_64 && lipo -info "$f/Contents/MacOS/Vermillion EQ"
+          done
+      - name: Sound tests
+        run: |
+          T="$(find build -name VETests -type f -perm +111 | head -1)"
+          set -o pipefail; mkdir -p shots dist; "$T" | tee "dist/Test report.txt"; "$T" "$PWD/shots"
+      - name: Sound tests as an Intel Mac
+        continue-on-error: true
+        run: arch -x86_64 "$(find build -name VETests -type f -perm +111 | head -1)"
+      - name: Make the installer
+        run: Installer/build-pkg.sh build dist
+      - name: Install it and check it
+        run: |
+          sudo installer -pkg "dist/Vermillion EQ Installer.pkg" -target /
+          ls -ld "/Library/Audio/Plug-Ins/Components/Vermillion EQ.component" "/Library/Audio/Plug-Ins/VST3/Vermillion EQ.vst3" "/Applications/Vermillion EQ.app"
+          killall -9 AudioComponentRegistrar || true
+          sleep 3
+          set -o pipefail; auval -v aufx Veq1 Vrml | tee -a "dist/Test report.txt"
+      - name: Plugin validator
+        run: |
+          curl -fsSL -o pv.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip && unzip -q pv.zip
+          for p in "/Library/Audio/Plug-Ins/VST3/Vermillion EQ.vst3" "/Library/Audio/Plug-Ins/Components/Vermillion EQ.component"; do
+            pluginval.app/Contents/MacOS/pluginval --strictness-level 8 --validate-in-process --timeout-ms 180000 --validate "$p"
+          done
+      - name: Standalone app starts
+        run: |
+          "/Applications/Vermillion EQ.app/Contents/MacOS/Vermillion EQ" & P=$!
+          sleep 8; kill -0 $P && echo "Still running after 8 seconds"; kill $P
+      - name: Uninstaller leaves nothing behind
+        run: |
+          "dist/Uninstall Vermillion EQ.command" --yes
+          ! ls "/Library/Audio/Plug-Ins/Components/Vermillion EQ.component" "/Library/Audio/Plug-Ins/VST3/Vermillion EQ.vst3" "/Applications/Vermillion EQ.app" 2>/dev/null
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Vermillion-EQ-Mac
+          path: |
+            dist
+            shots

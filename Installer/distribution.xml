@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<installer-gui-script minSpecVersion="2">
+    <title>Vermillion EQ</title>
+    <options customize="allow" require-scripts="false" hostArchitectures="arm64,x86_64"/>
+    <domains enable_localSystem="true" enable_currentUserHome="false" enable_anywhere="false"/>
+    <volume-check><allowed-os-versions><os-version min="13.0"/></allowed-os-versions></volume-check>
+    <background file="background.png" alignment="bottomleft" scaling="none"/>
+    <background-darkAqua file="background.png" alignment="bottomleft" scaling="none"/>
+    <welcome file="welcome.html" mime-type="text/html"/>
+    <conclusion file="conclusion.html" mime-type="text/html"/>
+    <choices-outline><line choice="vst3"/><line choice="au"/><line choice="app"/></choices-outline>
+    <choice id="vst3" title="VST3 plugin" description="For Ableton Live, FL Studio, Reaper and most other music apps."><pkg-ref id="com.vermillyons.vermillioneq.pkg.vst3"/></choice>
+    <choice id="au" title="Audio Unit plugin" description="For Logic Pro, GarageBand and Ableton Live."><pkg-ref id="com.vermillyons.vermillioneq.pkg.au"/></choice>
+    <choice id="app" title="Standalone app" description="Use the EQ without a music app."><pkg-ref id="com.vermillyons.vermillioneq.pkg.app"/></choice>
+    <pkg-ref id="com.vermillyons.vermillioneq.pkg.vst3" version="@VERSION@">vst3.pkg</pkg-ref>
+    <pkg-ref id="com.vermillyons.vermillioneq.pkg.au" version="@VERSION@">au.pkg</pkg-ref>
+    <pkg-ref id="com.vermillyons.vermillioneq.pkg.app" version="@VERSION@">app.pkg</pkg-ref>
+</installer-gui-script>
