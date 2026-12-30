@@ -26,7 +26,7 @@ void ring (Graphics& g, Point<float> c, float r, int n, float zero, float v, Col
 }
 String pretty (String s) { return s.replaceCharacter ('-', (juce_wchar) 0x2212); }
 void focusRing (Graphics& g, const Component& c, float r = 8) { if (c.hasKeyboardFocus (false) && ! c.isMouseOverOrDragging()) { g.setColour (red.withAlpha (0.9f)); g.drawRoundedRectangle (c.getLocalBounds().toFloat().reduced (1.5f), r, 1.5f); } }
-constexpr float X (double hz) { return (float) (std::log (hz / 14) / std::log (3000.0)); }
+inline float X (double hz) { return (float) (std::log (hz / 14) / std::log (3000.0)); }
 struct ValueRole : AccessibilityValueInterface
 {
     ValueRole (RangedAudioParameter& p, std::function<void (float)> f) : param (p), setter (std::move (f)) {}
